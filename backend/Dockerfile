@@ -9,19 +9,21 @@ WORKDIR /rails
 
 # Install base packages
 RUN apt-get update -qq && \
-    apt-get install --no-install-recommends -y build-essential ca-certificates default-mysql-client default-libmysqlclient-dev git && \
+    apt-get install --no-install-recommends -y build-essential ca-certificates default-mysql-client default-libmysqlclient-dev git libyaml-dev && \
     rm -rf /var/lib/apt/lists /var/cache/apt/archives
 
 # Install application gems
 COPY Gemfile Gemfile.lock ./
 
-# Configure bundler and install gems with retry logic
-RUN bundle config set --local deployment 'false' && \
-    bundle config set --local path 'vendor/bundle' && \
-    bundle install --jobs 4 --retry 3
+# Install gems into the default system path (/usr/local/bundle)
+# so the backend_gems volume in docker-compose can cache them correctly
+RUN bundle install --jobs 4 --retry 3
 
 # Copy application code
 COPY . .
+
+# Fix line endings on all bin scripts (Windows hosts write CRLF)
+RUN find /rails/bin -type f | xargs sed -i 's/\r//' && chmod +x /rails/bin/*
 
 # Precompile bootsnap code for faster boot times
 RUN bundle exec bootsnap precompile --gemfile app/ lib/
