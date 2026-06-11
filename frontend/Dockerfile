@@ -5,8 +5,8 @@ WORKDIR /app
 # Copy package files
 COPY package*.json ./
 
-# Install dependencies
-RUN npm install
+# Install dependencies and the Linux/musl native rollup binary required in Alpine containers
+RUN npm install && npm install @rollup/rollup-linux-x64-musl --save-optional
 
 # Copy the rest of the application
 COPY . .
